@@ -41,6 +41,7 @@ js/replik.js    Koder/afkoder replikkens bobleform og tekst til og fra URL'ens h
 js/live-afstand.js  Besøgendes samtykke-flow for at se "live afstand til mig" (forsidens #live-afstand-sektion)
 data/           Indholdet bag legepladsen: projekter, CV, ordnet, undervisning og FAQ
 api/lastfm.ashx Henter mine seneste numre fra Last.fm (med ?vis=top: månedens kunstnere)
+api/blog.ashx   Henter de tre seneste indlæg fra blog.villadsclaes.dk/rss.xml til forsidens #blog-sektion (gemt i 10 min.)
 img/            Læg dine billeder her
 ```
 
