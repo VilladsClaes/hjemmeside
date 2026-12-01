@@ -57,6 +57,7 @@ jobs:
             README.md
             api/lastfm-eksempel.json
             api/lastfm-top-eksempel.json
+            api/blog-eksempel.json
             functions/**
             firebase.json
             firestore.rules

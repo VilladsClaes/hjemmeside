@@ -25,6 +25,7 @@
       <ul class="nav-links" id="menu">
         <li><a href="#om-mig">Om mig</a></li>
         <li><a href="#projekter">Projekter</a></li>
+        <li><a href="#blog">Blog</a></li>
         <li><a href="#eksperimenter">Eksperimenter</a></li>
         <li><a href="#droemme">Drømme</a></li>
         <li><a href="#personaer">Personaer</a></li>
@@ -292,6 +293,23 @@
             </ul>
           </article>
         </div>
+      </div>
+    </section>
+
+    <!-- ============ BLOG ============ -->
+    <!-- De seneste indlæg hentes fra blog.villadsclaes.dk via api/blog.ashx (se js/main.js).
+         Uden JavaScript, eller hvis bloggen ikke svarer, står linket til bloggen tilbage. -->
+    <section class="section" id="blog" data-blog>
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">Fra bloggen</span>
+          <h2>Seneste blogindlæg</h2>
+          <p>Jeg skriver om at leve, lære, bygge og redde lidt af planeten – og på bloggen må du gerne skrive med.</p>
+        </div>
+        <div class="grid grid-3 blog-grid" data-blog-liste aria-live="polite">
+          <p class="blog-fallback" data-blog-fejl hidden>Indlæggene kunne ikke hentes lige nu, men de ligger alle sammen på bloggen.</p>
+        </div>
+        <p class="blog-more reveal"><a class="btn btn-ghost" href="https://blog.villadsclaes.dk/" rel="noopener">Læs alle indlæg på bloggen</a></p>
       </div>
     </section>
 

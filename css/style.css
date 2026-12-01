@@ -305,6 +305,17 @@ section { scroll-margin-top: 80px; }
 .card p:last-child { margin-bottom: 0; }
 .card p { color: var(--muted); }
 
+/* Blog: de seneste indlæg fra blog.villadsclaes.dk. Hele kortet er klikbart via titlens link */
+.blog-card { position: relative; display: flex; flex-direction: column; }
+.blog-card h3 { margin-bottom: 10px; }
+.blog-link { color: inherit; text-decoration: none; }
+.blog-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.blog-card:hover .blog-link, .blog-link:focus-visible { color: var(--fjord); }
+.blog-card:focus-within { outline: 2px solid var(--fjord); outline-offset: 3px; }
+.blog-link:focus-visible { outline: none; }
+.blog-fallback { grid-column: 1 / -1; color: var(--muted); }
+.blog-more { margin-top: 32px; }
+
 /* Projekter */
 .project-card { display: flex; flex-direction: column; }
 .project-topline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; }

@@ -587,6 +587,54 @@
     });
   }
 
+  // Seneste blogindlæg fra blog.villadsclaes.dk. Bloggens RSS sender ingen CORS-header,
+  // så api/blog.ashx henter feedet på serveren. Lokalt (Python-serveren) bruges eksempeldata.
+  var blog = document.querySelector("[data-blog]");
+  if (blog && window.fetch) {
+    var blogListe = blog.querySelector("[data-blog-liste]");
+    var blogFejl = blog.querySelector("[data-blog-fejl]");
+    var blogLokal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    var tonerBlog = ["tag-fjord", "tag-sun", "tag-sage", "tag-berry"];
+    var lav = function (tag, klasse, tekst) {
+      var e = document.createElement(tag);
+      if (klasse) e.className = klasse;
+      if (tekst) e.textContent = tekst;
+      return e;
+    };
+
+    fetch(blogLokal ? "api/blog-eksempel.json" : "api/blog.ashx")
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (data) {
+        var indlaeg = (data && data.indlaeg || []).filter(function (p) {
+          // Link kun til selve bloggen, aldrig til hvad som helst der måtte stå i data
+          return /^https:\/\/blog\.villadsclaes\.dk\//.test(p.url) && p.titel;
+        }).slice(0, 3);
+        if (!indlaeg.length) throw new Error("tom");
+
+        blogListe.replaceChildren.apply(blogListe, indlaeg.map(function (p, i) {
+          var kort = lav("article", "card blog-card");
+          var top = lav("div", "project-topline");
+          top.appendChild(lav("span", "tag " + tonerBlog[i % tonerBlog.length], (p.emner && p.emner[0]) || "Blog"));
+          var d = new Date(p.dato);
+          if (!isNaN(d)) {
+            var t = lav("time", "project-period", d.toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" }));
+            t.dateTime = p.dato;
+            top.appendChild(t);
+          }
+          kort.appendChild(top);
+          var h = lav("h3");
+          var a = lav("a", "blog-link", p.titel);
+          a.href = p.url;
+          a.rel = "noopener";
+          h.appendChild(a);
+          kort.appendChild(h);
+          if (p.beskrivelse) kort.appendChild(lav("p", "project-summary", p.beskrivelse));
+          return kort;
+        }));
+      })
+      .catch(function () { if (blogFejl) blogFejl.hidden = false; });
+  }
+
   // Musik fra Last.fm. api/lastfm.ashx henter data på serveren, så API-nøglen forbliver hemmelig.
   // Python-serveren kan ikke køre ASP.NET, så lokalt vises eksempeldata i stedet.
   var musik = document.querySelector("[data-musik]");
