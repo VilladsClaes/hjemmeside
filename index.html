@@ -615,6 +615,72 @@
             <a class="recent-more" href="https://www.last.fm/user/villadsclaes" rel="noopener">Se hele historikken på Last.fm →</a>
           </div>
         </div>
+
+        <!-- Grafer og vurderinger ud fra hele lyttehistorikken. Fyldes ud af js/musikindsigt.js -->
+        <div class="indsigt" data-indsigt hidden>
+          <article class="vurdering reveal" data-vurdering aria-live="polite"></article>
+
+          <div class="stats reveal" data-tal></div>
+
+          <div class="viz-grid">
+            <figure class="viz viz-bred reveal">
+              <figcaption>
+                <div>
+                  <h3>Hvornår lytter jeg?</h3>
+                  <p>Antal numre fordelt på ugedag og time. Jo mørkere, jo mere musik.</p>
+                </div>
+                <div class="seg" role="group" aria-label="Periode" data-vaelg="ugeur">
+                  <button type="button" value="alt">Altid</button>
+                  <button type="button" value="30">Seneste 30 dage</button>
+                </div>
+              </figcaption>
+              <div class="viz-plot" data-ugeur></div>
+            </figure>
+
+            <figure class="viz viz-bred reveal">
+              <figcaption><div><h3>Det seneste år, dag for dag</h3><p>Hver firkant er en dag.</p></div></figcaption>
+              <div class="viz-plot" data-kalender></div>
+            </figure>
+
+            <figure class="viz viz-bred reveal">
+              <figcaption><div><h3>Gennem årene</h3><p>Numre pr. måned, helt fra den første scrobble.</p></div></figcaption>
+              <div class="viz-plot" data-tidslinje></div>
+            </figure>
+
+            <figure class="viz reveal">
+              <figcaption><div><h3>Smagen ændrer sig</h3><p>Andel af årets numre fordelt på kunstnerens hovedgenre (ud fra tags på Last.fm).</p></div></figcaption>
+              <div class="viz-plot" data-genrer></div>
+            </figure>
+
+            <figure class="viz reveal" data-delay="100">
+              <figcaption><div><h3>Stemningskort</h3><p>De sidste 12 uger målt på stemning og energi. Ringen er det normale.</p></div></figcaption>
+              <div class="viz-plot" data-stemning></div>
+            </figure>
+
+            <figure class="viz reveal">
+              <figcaption><div><h3>Hvad musikken siger om mig</h3><p>De fem store personlighedstræk, gættet ud fra musiksmag og lyttevaner.</p></div></figcaption>
+              <div class="viz-plot" data-personlighed></div>
+            </figure>
+
+            <figure class="viz reveal" data-delay="100">
+              <figcaption>
+                <div><h3>Mest spillet</h3><p>Kunstnere og de genrer, der fylder mest.</p></div>
+                <div class="seg" role="group" aria-label="Periode" data-vaelg="top">
+                  <button type="button" value="alt">Altid</button>
+                  <button type="button" value="30">30 dage</button>
+                </div>
+              </figcaption>
+              <div class="viz-plot" data-top></div>
+            </figure>
+          </div>
+
+          <p class="indsigt-note">
+            <span data-indsigt-tid></span>
+            Vurderingerne er lavet af en algoritme, der sammenligner den seneste uges musik med de foregående to år.
+            Personligheden bygger løst på forskning i musiksmag og personlighed (Rentfrow &amp; Gosling) og skal tages med et gran salt.
+            Alt, hvad jeg hører på telefon og computer, også det Androids "Hvad spiller" fanger i baggrunden, samles på Last.fm via pano scrobbler.
+          </p>
+        </div>
       </div>
     </section>
 
@@ -804,6 +870,7 @@
 
   <script src="js/firebase-config.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/musikindsigt.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="js/placering.js"></script>
   <script type="module" src="js/live-afstand.js"></script>

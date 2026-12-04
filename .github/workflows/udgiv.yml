@@ -72,6 +72,9 @@ jobs:
             api/lastfm-eksempel.json
             api/lastfm-top-eksempel.json
             api/blog-eksempel.json
+            api/musik-indsigt-eksempel.json
+            scripts/**
+            musikdata/**
             functions/**
             firebase.json
             firestore.rules

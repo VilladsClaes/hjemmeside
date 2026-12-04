@@ -43,6 +43,8 @@ js/placering.js    Kortet med min placering lige nu (Leaflet + OpenStreetMap) og
 api/placering.ashx Modtager GPS fra telefonen (OwnTracks) og giver forsidens kort den seneste, afrundede position
 data/           Indholdet bag legepladsen: projekter, CV, ordnet, undervisning og FAQ
 api/lastfm.ashx Henter mine seneste numre fra Last.fm (med ?vis=top: månedens kunstnere)
+js/musikindsigt.js  Grafer og vurderinger ud fra hele lyttehistorikken (data fra api/musik-indsigt.json)
+scripts/musikindsigt.py  Henter historikken fra Last.fm og regner graferne og vurderingerne ud (kører i GitHub Actions)
 api/blog.ashx   Henter de tre seneste indlæg fra blog.villadsclaes.dk/rss.xml til forsidens #blog-sektion (gemt i 10 min.)
 img/            Læg dine billeder her
 ```
@@ -370,6 +372,25 @@ Sektionen "Det lytter jeg til" viser, hvad du lytter til lige nu. Den kræver en
 4. Opret den som repository secret med navnet `LASTFM_API_KEY`, ligesom FTP-oplysningerne.
 
 Nøglen bliver kun lagt på webhotellet, aldrig i koden. Brugernavnet står øverst i `api/lastfm.ashx`. Mangler nøglen, bliver musik-sektionen bare ikke vist. Lokalt med `python -m http.server` bliver eksempeldata fra `api/lastfm-eksempel.json` vist, fordi Python-serveren ikke kan køre ASP.NET.
+
+#### Musikindsigt: grafer og vurderinger ud fra hele historikken
+
+Under "Det lytter jeg til" er der grafer over, hvornår jeg lytter, og hvad jeg lytter til, plus en vurdering af,
+om jeg er ked af det, gladere end normalt, har holdt fest, eller om børnene har overtaget kontoen.
+
+- `.github/workflows/musikindsigt.yml` kører hver halve time (og kan startes manuelt under "Actions").
+  Den bruger samme `LASTFM_API_KEY` og FTP-secrets som udgivelsen.
+- `scripts/musikindsigt.py` henter nye scrobbles fra Last.fm, slår genre-tags op for kunstnerne og regner det hele ud.
+  Første gang hentes hele historikken. Er den stor, sker det over et par kørsler.
+- Rådata ligger på grenen `musikdata` (én TSV-fil pr. måned), så master ikke får en commit hver halve time.
+  Den færdige `musik-indsigt.json` uploades direkte til `api/` på webhotellet.
+- **Telefonen:** Installér [pano scrobbler](https://github.com/kawaiiDango/pano-scrobbler) på Android, log ind med Last.fm,
+  og slå scrobbling til for de musik-apps, du bruger, og for "Pixel Now Playing" / "Hvad spiller". Så kommer
+  også det, telefonen hører i baggrunden, med i historikken.
+- **Gammel historik fra en CSV-fil** (fx fra lastfm-to-csv): Læg filen i mappen `import/` på grenen `musikdata`
+  (eller kør `python scripts/musikindsigt.py importer --csv fil.csv` lokalt). Dubletter fjernes automatisk.
+- Lokalt bliver opdigtede eksempeldata fra `api/musik-indsigt-eksempel.json` vist.
+  Lav dem igen med `python scripts/musikindsigt.py eksempel --ud api/musik-indsigt-eksempel.json`.
 
 ### 4. Første udgivelse
 
