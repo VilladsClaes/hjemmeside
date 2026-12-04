@@ -8,3 +8,7 @@ firebase-debug.*.log
 
 # Hemmeligheder til webhotellet (skrives af GitHub Actions, aldrig fra din computer)
 App_Data/
+
+# Python-cache fra scripts/
+__pycache__/
+*.pyc
