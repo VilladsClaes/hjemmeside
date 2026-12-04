@@ -1,7 +1,8 @@
 # Opdaterer musik-graferne og vurderingerne på forsiden hver halve time.
-# Henter nye scrobbles fra Last.fm (telefonen scrobbler via pano scrobbler, også det Androids "Hvad spiller" hører),
+# Henter nye lytninger fra ListenBrainz (telefonen scrobbler via pano scrobbler, også det Androids "Hvad spiller" hører),
 # gemmer hele historikken på grenen "musikdata" og uploader den færdige api/musik-indsigt.json til webhotellet.
-# Første gang hentes hele historikken fra Last.fm. Det sker i bidder over et par kørsler, hvis den er stor.
+# Første gang hentes hele historikken fra ListenBrainz, og genrerne slås op over et par kørsler.
+# ListenBrainz kræver ingen nøgle. Last.fm blev droppet, fordi deres API kræver Pro for at læse historikken.
 name: Musikindsigt
 
 on:
@@ -21,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+      LISTENBRAINZ_TOKEN: ${{ secrets.LISTENBRAINZ_TOKEN }} # valgfri, giver bare højere grænser
     steps:
       - name: Hent koden
         uses: actions/checkout@v5
@@ -38,10 +39,10 @@ jobs:
             cd musikdata
             git checkout --orphan musikdata-ny
             git rm -rfq .
-            printf '# Musikdata\n\nHele lyttehistorikken fra Last.fm, vedligeholdt automatisk af .github/workflows/musikindsigt.yml på master.\nLæg en CSV-eksport i import/, så bliver den læst ind ved næste kørsel.\n' > README.md
+            printf '# Musikdata\n\nHele lyttehistorikken fra ListenBrainz, vedligeholdt automatisk af .github/workflows/musikindsigt.yml på master.\nLæg en CSV-eksport i import/, så bliver den læst ind ved næste kørsel.\n' > README.md
           fi
 
-      - name: Hent nyt fra Last.fm og regn ud
+      - name: Hent nyt fra ListenBrainz og regn ud
         run: python3 scripts/musikindsigt.py opdater --data musikdata --ud musikdata/musik-indsigt.json --tidsbudget 1200
 
       - name: Gem historikken

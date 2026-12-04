@@ -42,9 +42,9 @@ js/live-afstand.js  Besøgendes samtykke-flow for at se "live afstand til mig" (
 js/placering.js    Kortet med min placering lige nu (Leaflet + OpenStreetMap) og anmodningen om at følge mig i Google Maps
 api/placering.ashx Modtager GPS fra telefonen (OwnTracks) og giver forsidens kort den seneste, afrundede position
 data/           Indholdet bag legepladsen: projekter, CV, ordnet, undervisning og FAQ
-api/lastfm.ashx Henter mine seneste numre fra Last.fm (med ?vis=top: månedens kunstnere)
+api/lastfm.ashx Gammel Last.fm-proxy, nu kun brugt af legepladsens demoer (Last.fm kræver nu Pro, så de virker ikke pt.)
 js/musikindsigt.js  Grafer og vurderinger ud fra hele lyttehistorikken (data fra api/musik-indsigt.json)
-scripts/musikindsigt.py  Henter historikken fra Last.fm og regner graferne og vurderingerne ud (kører i GitHub Actions)
+scripts/musikindsigt.py  Henter historikken fra ListenBrainz og regner graferne og vurderingerne ud (kører i GitHub Actions)
 api/blog.ashx   Henter de tre seneste indlæg fra blog.villadsclaes.dk/rss.xml til forsidens #blog-sektion (gemt i 10 min.)
 img/            Læg dine billeder her
 ```
@@ -371,16 +371,18 @@ Secrets er krypterede: Ingen kan læse dem igen, heller ikke dig, og de står al
 1. Åbn repoet på github.com → **Settings** → **Secrets and variables** → **Actions**.
 2. Klik **New repository secret** fire gange og opret `FTP_SERVER`, `FTP_BRUGER`, `FTP_ADGANGSKODE` og `FTP_MAPPE`. Navnene skal staves præcis sådan.
 
-### 3. Last.fm (musikken på forsiden)
+### 3. ListenBrainz (musikken på forsiden)
 
-Sektionen "Det lytter jeg til" viser, hvad du lytter til lige nu. Den kræver en gratis API-nøgle fra Last.fm.
+Sektionen "Det lytter jeg til" og graferne under den bruger [ListenBrainz](https://listenbrainz.org/user/villadsclaes/).
+Det er åbent og gratis og kræver ingen API-nøgle. Last.fm blev droppet i december 2026, fordi deres API nu kræver
+Pro-abonnement for at læse historikken (fejl 33, "Pro Required").
 
-1. Gå til [last.fm/api/account/create](https://www.last.fm/api/account/create), og log ind med din Last.fm-konto.
-2. Udfyld navn (f.eks. `mig.villadsclaes.dk`) og en kort beskrivelse. Resten kan stå tomt.
-3. Kopiér **API key** (32 tegn). Du skal ikke bruge "Shared secret".
-4. Opret den som repository secret med navnet `LASTFM_API_KEY`, ligesom FTP-oplysningerne.
-
-Nøglen bliver kun lagt på webhotellet, aldrig i koden. Brugernavnet står øverst i `api/lastfm.ashx`. Mangler nøglen, bliver musik-sektionen bare ikke vist. Lokalt med `python -m http.server` bliver eksempeldata fra `api/lastfm-eksempel.json` vist, fordi Python-serveren ikke kan køre ASP.NET.
+- **Lytter lige nu:** `js/main.js` henter direkte fra ListenBrainz i browseren (`playing-now` og de seneste lytninger).
+  Albumcovers kommer fra Cover Art Archive. Brugernavnet står i `LB_BRUGER` i `js/main.js`.
+  Lokalt vises eksempeldata fra `api/lastfm-eksempel.json`. Tilføj `?live` til adressen for at se de rigtige data.
+- **Telefonen:** Installér [pano scrobbler](https://github.com/kawaiiDango/pano-scrobbler) på Android, log ind med
+  ListenBrainz (gerne også Last.fm, hvis du vil beholde den), og slå scrobbling til for de musik-apps, du bruger,
+  og for "Pixel Now Playing" / "Hvad spiller". Så kommer også det, telefonen hører i baggrunden, med.
 
 #### Musikindsigt: grafer og vurderinger ud fra hele historikken
 
@@ -388,19 +390,16 @@ Under "Det lytter jeg til" er der grafer over, hvornår jeg lytter, og hvad jeg 
 om jeg er ked af det, gladere end normalt, har holdt fest, eller om børnene har overtaget kontoen.
 
 - `.github/workflows/musikindsigt.yml` kører hver halve time (og kan startes manuelt under "Actions").
-  Den bruger samme `LASTFM_API_KEY` og FTP-secrets som udgivelsen.
-- `scripts/musikindsigt.py` henter nye scrobbles fra Last.fm, slår genre-tags op for kunstnerne og regner det hele ud.
-  Første gang hentes hele historikken. Er den stor, sker det over et par kørsler.
+  Den bruger FTP-secrets som udgivelsen. En `LISTENBRAINZ_TOKEN` (fra listenbrainz.org/settings) er valgfri.
+- `scripts/musikindsigt.py` henter nye lytninger fra ListenBrainz, slår genre-tags op for kunstnerne
+  (MusicBrainz' tags via ListenBrainz' metadata-API) og regner det hele ud.
+  Første gang hentes hele historikken, og genrerne fyldes på over et par kørsler.
 - Rådata ligger på grenen `musikdata` (én TSV-fil pr. måned), så master ikke får en commit hver halve time.
   Den færdige `musik-indsigt.json` uploades direkte til `api/` på webhotellet.
-- **Telefonen:** Installér [pano scrobbler](https://github.com/kawaiiDango/pano-scrobbler) på Android, log ind med Last.fm,
-  og slå scrobbling til for de musik-apps, du bruger, og for "Pixel Now Playing" / "Hvad spiller". Så kommer
-  også det, telefonen hører i baggrunden, med i historikken.
 - **Gammel historik fra en CSV-fil** (fx fra lastfm-to-csv): Læg filen i mappen `import/` på grenen `musikdata`
   (eller kør `python scripts/musikindsigt.py importer --csv fil.csv` lokalt). Dubletter fjernes automatisk.
-- Lokalt bliver opdigtede eksempeldata fra `api/musik-indsigt-eksempel.json` vist.
-  Lav dem igen med `python scripts/musikindsigt.py eksempel --ud api/musik-indsigt-eksempel.json`.
-
+- Lokalt bliver opdigtede eksempeldata fra `api/musik-indsigt-eksempel.json` vist (eller de rigtige med `?live`).
+  Lav eksempeldata igen med `python scripts/musikindsigt.py eksempel --ud api/musik-indsigt-eksempel.json`.
 ### 4. Første udgivelse
 
 Gå til fanen **Actions** → **Udgiv til webhotel** → **Run workflow**. Efter et minut er siden live.
@@ -423,5 +422,5 @@ Gå til fanen **Actions** → **Udgiv til webhotel** → **Run workflow**. Efter
 
 - **Rødt ✗ i Actions med "timeout" eller "TLS":** Webhotellet understøtter måske ikke krypteret FTP. Ret `protocol: ftps` til `protocol: ftp` i `.github/workflows/udgiv.yml`.
 - **"Login incorrect":** Ret `FTP_BRUGER` eller `FTP_ADGANGSKODE` under Settings → Secrets.
-- **Musik-sektionen vises ikke:** Åbn `https://mig.villadsclaes.dk/api/lastfm.ashx` i browseren. Står der "API-nøglen mangler", er secret'en `LASTFM_API_KEY` ikke sat (kør udgivelsen igen bagefter). Står der en fejl fra Last.fm, så tjek at nøglen er kopieret rigtigt.
+- **Musik-sektionen vises ikke:** Åbn `https://api.listenbrainz.org/1/user/villadsclaes/listens?count=1` i browseren. Virker den, så tjek browserens konsol. Graferne kræver, at workflowet "Musikindsigt" er kørt, og at `https://mig.villadsclaes.dk/api/musik-indsigt.json` findes.
 - **Siden viser ikke ændringerne:** Tryk Ctrl+F5 i browseren for at hente den nyeste version.
