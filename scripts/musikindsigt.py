@@ -194,6 +194,20 @@ def lastfm(metode, **params):
                     return None
                 raise RuntimeError("Last.fm-fejl %s: %s" % (data["error"], data.get("message")))
             return data
+        except urllib.error.HTTPError as fejl:
+            # Last.fm svarer 4xx med en JSON-besked (fx "Invalid API key" eller privat profil). Vis den, og giv op med det samme.
+            try:
+                besked = json.load(fejl)
+            except ValueError:
+                besked = {}
+            if besked.get("error") == 6:
+                return None
+            if 400 <= fejl.code < 500 and fejl.code != 429:
+                raise SystemExit("Last.fm afviste %s (HTTP %d, fejl %s): %s" % (metode, fejl.code, besked.get("error"), besked.get("message")))
+            if forsoeg == 4:
+                raise
+            print("  forsøg %d fejlede (HTTP %d), prøver igen" % (forsoeg + 1, fejl.code), file=sys.stderr)
+            time.sleep(2 + forsoeg * 3)
         except (urllib.error.URLError, RuntimeError, TimeoutError, ValueError) as fejl:
             if forsoeg == 4:
                 raise
