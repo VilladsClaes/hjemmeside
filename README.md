@@ -281,16 +281,25 @@ Så snart telefonen sender sin første position, dukker prikken op på kortet �
 også uden at du rører siden igen.
 
 **Abonnér via Google Maps.** Boksen ved siden af kortet lader besøgende anmode
-om at følge Villads' placering i Google Maps. Google Maps laver selve
-delingslinket i appen (Placering → Del placering → Del via link), så det kan
-hjemmesiden ikke generere. Sæt det ind øverst i `js/placering.js`:
+om at følge Villads' placering i Google Maps. Der findes ikke et link, der kan
+ligge fast på siden:
 
-```js
-const GOOGLE_MAPS_DELINGSLINK = "https://maps.app.goo.gl/…";
-```
+- Et **link** fra Google Maps holder højst **24 timer**, og Google fraråder selv
+  at lægge et live-link på en hjemmeside, fordi alle med linket kan følge med.
+- En deling til en **bestemt person** ("Indtil jeg slår det fra") holder ved,
+  men kræver at modtageren har en **Gmail-konto**, som Villads har i sine
+  Google-kontakter.
 
-Er det tomt, bliver knappen i stedet en mail-anmodning til
-`villadsclaes@gmail.com`, så funktionen virker uden opsætning.
+Derfor er knappen en **mail-anmodning**: den besøgende skriver fra den
+Gmail-konto, de vil følges med. Villads tilføjer adressen til
+[Google-kontakterne](https://contacts.google.com/) og deler i appen:
+
+1. Google Maps → dit profilbillede → **Placering** → **Ny deling**.
+2. Vælg **Indtil jeg slår det fra**.
+3. Vælg personen (evt. via **Mere** → søg på mailadressen) → **Del**.
+
+Teksten i knappen og noten står i `index.html` og `js/placering.js`, hvis du vil
+justere den.
 
 #### Trin 1 — Installér og konfigurér OwnTracks på telefonen
 

@@ -6,12 +6,12 @@
 // webhotellets egen ASP.NET-handler. Kortet tegnes med Leaflet og fliser fra
 // OpenStreetMap.
 
-// Vil du hellere følge mig direkte i Google Maps? Sæt dette til dit
-// "del placering live"-link fra Google Maps-appen (Placering → Del placering →
-// Del via link). Er det tomt, bliver knappen i stedet en mail-anmodning om at
-// få linket — det virker uden opsætning.
-const GOOGLE_MAPS_DELINGSLINK = "";
-
+// Abonnement via Google Maps: der findes ikke et link, der kan ligge fast på
+// siden — et Google Maps-link holder højst 24 timer, og Google fraråder selv at
+// lægge et live-link på en hjemmeside. Det, der holder ved, er en deling til en
+// bestemt Gmail-konto ("Indtil jeg slår det fra"), som Villads godkender i
+// Google Maps-appen. Derfor sender knappen en mail med den konto, man vil
+// følges med.
 const KONTAKT_MAIL = "villadsclaes@gmail.com";
 const KORT_URL = "api/placering.ashx";
 
@@ -30,24 +30,14 @@ function konfigurerAbonnement() {
   const note = document.querySelector("[data-follow-note]");
   if (!link) return;
 
-  if (GOOGLE_MAPS_DELINGSLINK) {
-    link.href = GOOGLE_MAPS_DELINGSLINK;
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.textContent = "Følg mig i Google Maps";
-    if (note) {
-      note.textContent = "Linket åbner min live-deling i Google Maps-appen eller i browseren.";
-    }
-    return;
-  }
-
   const emne = encodeURIComponent("Anmodning: følg din placering i Google Maps");
   const krop = encodeURIComponent(
-    "Hej Villads!\n\nJeg vil gerne følge din placering live i Google Maps. Kan du sende mig dit delingslink?\n\nHilsen"
+    "Hej Villads!\n\nJeg vil gerne følge din placering i Google Maps.\n\nMin Gmail-konto: \n\n(Google deler kun med personer, du selv vælger, så delingen skal sættes op til netop denne konto.)\n\nHilsen"
   );
   link.href = "mailto:" + KONTAKT_MAIL + "?subject=" + emne + "&body=" + krop;
   if (note) {
-    note.textContent = "Anmodningen sendes som en mail, så jeg kan sende dig mit Google Maps-link tilbage.";
+    note.textContent =
+      "Send mailen fra den Gmail-konto, du vil følge mig med. Når jeg har delt med dig, åbner du Google Maps → dit profilbillede → Placering → vælg mig.";
   }
 }
 
