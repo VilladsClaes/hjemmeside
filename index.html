@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -31,7 +32,7 @@
         <li><a href="#personaer">Personaer</a></li>
         <li data-musik-link hidden><a href="#musik">Musik</a></li>
         <li><a href="#familie">Familie</a></li>
-        <li><a href="#live-afstand">Afstand til mig</a></li>
+        <li><a href="#live-afstand">Min placering</a></li>
         <li><a href="legeplads.html">Legeplads</a></li>
         <li><a href="opgaveliste.html">Opgaveliste</a></li>
         <li><a href="nedtaelling.html">Nedtælling</a></li>
@@ -692,16 +693,40 @@
       </div>
     </section>
 
-    <!-- ============ LIVE AFSTAND ============ -->
+    <!-- ============ MIN PLACERING ============ -->
     <section class="section" id="live-afstand">
       <div class="wrap">
         <div class="section-head reveal">
-          <span class="eyebrow">Live afstand</span>
-          <h2>Hvor langt væk er jeg fra dig lige nu?</h2>
-          <p>Min telefon deler løbende min position med en sikker server-funktion. Giver du samtykke til at dele din egen placering, beregner funktionen afstanden mellem os — og sender kun selve afstanden tilbage. Hverken din eller min præcise position bliver nogensinde vist eller sendt til nogens browser.</p>
+          <span class="eyebrow">Live placering</span>
+          <h2>Her er jeg lige nu</h2>
+          <p>Min telefon sender løbende sin GPS-position til en lille server-funktion, som tegner den på kortet herunder. Positionen er afrundet til omkring 10 meter, og kortet siger selv til, hvis den er blevet for gammel.</p>
         </div>
+
+        <div class="location-layout">
+          <div class="location-widget card reveal" data-placering>
+            <div class="location-map" data-location-map aria-label="Kort med min nuværende placering" role="img" hidden></div>
+            <p class="location-note" data-location-note>Henter min placering …</p>
+            <div class="location-foot">
+              <span class="location-status" data-location-status aria-live="polite"></span>
+              <div class="location-actions">
+                <button class="btn btn-ghost btn-small" type="button" data-location-refresh>Opdater</button>
+                <a class="btn btn-ghost btn-small" href="https://www.google.com/maps" rel="noopener" data-location-maps-link hidden>Åbn i Google Maps</a>
+              </div>
+            </div>
+          </div>
+
+          <aside class="follow-card card reveal" data-delay="80">
+            <span class="eyebrow">Følg med</span>
+            <h3>Abonnér på min placering</h3>
+            <p>Jeg deler allerede min position live i Google Maps. Vil du følge med der, sender du en anmodning — den godkender jeg i Google Maps-appen, og så kan du følge mig, indtil jeg stopper delingen igen.</p>
+            <a class="btn btn-primary" href="mailto:villadsclaes@gmail.com" data-follow-link>Anmod om at følge mig</a>
+            <p class="follow-note" data-follow-note>Anmodningen sendes som en mail, så jeg kan sende dig mit Google Maps-link tilbage.</p>
+          </aside>
+        </div>
+
         <div class="distance-widget card reveal">
-          <p class="distance-intro">Din placering bruges kun til denne ene udregning, sendes direkte til en Cloud Function, og gemmes ikke noget sted.</p>
+          <h3>Hvor langt væk er jeg fra dig?</h3>
+          <p class="distance-intro">Giver du samtykke til at dele din egen placering, beregner en Cloud Function afstanden mellem os — og sender kun selve afstanden tilbage. Din position bliver ikke gemt.</p>
           <button class="btn btn-primary" type="button" data-distance-btn>Vis afstand til mig</button>
           <p class="distance-result" data-distance-result hidden></p>
           <span class="distance-status" data-distance-status aria-live="polite"></span>
@@ -779,6 +804,8 @@
 
   <script src="js/firebase-config.js"></script>
   <script src="js/main.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="js/placering.js"></script>
   <script type="module" src="js/live-afstand.js"></script>
 </body>
 </html>

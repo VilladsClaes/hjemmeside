@@ -5,3 +5,6 @@
 firebase-debug.log
 firebase-debug.*.log
 .firebase/
+
+# Hemmeligheder til webhotellet (skrives af GitHub Actions, aldrig fra din computer)
+App_Data/
