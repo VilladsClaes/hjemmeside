@@ -39,8 +39,12 @@ js/stavning.js  Koder/afkoder det stavede ord til og fra URL'ens hash-fragment (
 js/citat.js     Tegner citat-kortet på canvas (ordombrydning, skriftstørrelse-tilpasning) og eksporterer som PNG
 js/replik.js    Koder/afkoder replikkens bobleform og tekst til og fra URL'ens hash-fragment (base64url)
 js/live-afstand.js  Besøgendes samtykke-flow for at se "live afstand til mig" (forsidens #live-afstand-sektion)
+js/placering.js    Kortet med min placering lige nu (Leaflet + OpenStreetMap) og anmodningen om at følge mig i Google Maps
+api/placering.ashx Modtager GPS fra telefonen (OwnTracks) og giver forsidens kort den seneste, afrundede position
 data/           Indholdet bag legepladsen: projekter, CV, ordnet, undervisning og FAQ
 api/lastfm.ashx Henter mine seneste numre fra Last.fm (med ?vis=top: månedens kunstnere)
+js/musikindsigt.js  Grafer og vurderinger ud fra hele lyttehistorikken (data fra api/musik-indsigt.json)
+scripts/musikindsigt.py  Henter historikken fra Last.fm og regner graferne og vurderingerne ud (kører i GitHub Actions)
 api/blog.ashx   Henter de tre seneste indlæg fra blog.villadsclaes.dk/rss.xml til forsidens #blog-sektion (gemt i 10 min.)
 img/            Læg dine billeder her
 ```
@@ -68,7 +72,7 @@ Mange af legepladsens demoer viser rigtigt indhold, som ligger i `data/`. Ret d�
 
 `cv.html` og forsiden er stadig skrevet i ren HTML (så de kan printes og læses uden JavaScript), så husk at rette dem også.
 
-Live-demoerne henter selv data: Last.fm (via `api/lastfm.ashx`), vejret i Højbjerg fra Open-Meteo og min offentlige aktivitet fra GitHub. Ingen af dem kræver nøgler i browseren. Alle 122 eksperimenter kan også vurderes af besøgende (1-5) — en rigtig, delt funktion i Firebase, se afsnittet om den delte opgaveliste nedenfor. Citatmaskinen (eksperiment #92) er på samme måde en rigtig, delt funktion: besøgende kan indsende egne citater, se afsnittet "Bonus: delt citatmaskine" nedenfor. Forsiden har også en "live afstand"-sektion (`#live-afstand`), der — med besøgendes samtykke — viser hvor langt væk Villads er lige nu, baseret på hans live GPS-position; se afsnittet "Bonus: live afstand til besøgende" nedenfor.
+Live-demoerne henter selv data: Last.fm (via `api/lastfm.ashx`), vejret i Højbjerg fra Open-Meteo og min offentlige aktivitet fra GitHub. Ingen af dem kræver nøgler i browseren. Alle 122 eksperimenter kan også vurderes af besøgende (1-5) — en rigtig, delt funktion i Firebase, se afsnittet om den delte opgaveliste nedenfor. Citatmaskinen (eksperiment #92) er på samme måde en rigtig, delt funktion: besøgende kan indsende egne citater, se afsnittet "Bonus: delt citatmaskine" nedenfor. Forsiden har også en "live afstand"-sektion (`#live-afstand`), der viser et lille kort med Villads' aktuelle position — baseret på hans live GPS — og, med besøgendes samtykke, hvor langt væk han er; se afsnittet "Bonus: live afstand til besøgende" nedenfor.
 
 ## Opsætning af den delte opgaveliste (Firebase + Microsoft To Do)
 
@@ -224,14 +228,69 @@ Besøgendes browser (samtykke)  ──lat/lng──▶  Cloud Function "getDista
                                               kun afstanden sendes tilbage
 ```
 
-**Privatliv er grundlæggende her:** Villads' rå koordinater sendes aldrig til
-eller er tilgængelige for browseren/besøgende — hverken i UI'et eller i
-netværkstrafikken. Afstanden beregnes udelukkende server-side
+**Privatliv er grundlæggende her:** besøgendes koordinater sendes aldrig
+videre og gemmes aldrig — afstanden beregnes udelukkende server-side
 (Haversine-formlen) i Cloud Function'en `getDistanceToVisitor`, som kun
 returnerer selve afstanden (plus hvor længe siden positionen blev opdateret).
 Positionen gemmes i Firestore-collection'en `location`, som
 `firestore.rules` eksplicit gør utilgængelig for enhver klient — kun Cloud
-Functions (Admin SDK) kan læse/skrive den.
+Functions (Admin SDK) kan læse/skrive den. Villads' egen position vises
+bevidst på forsidens kort (se nedenfor), men altid afrundet.
+
+#### Kort med min placering
+
+Positionen bruges også til et lille kort i toppen af sektionen
+(`index.html#live-afstand`), så besøgende kan se, hvor Villads er lige nu.
+Kortet bruger **hverken Firebase eller en API-nøgle** — det kører på
+webhotellets egen ASP.NET-handler, ligesom musik-sektionen:
+
+```
+Villads' telefon (OwnTracks)  ──POST + token──▶  api/placering.ashx  ──▶  temp-fil på serveren
+                                                                     ▲
+Besøgendes browser  ──GET──▶  api/placering.ashx  ───────────────────┘
+                        afrundet position (ca. 10 m)
+```
+
+- `api/placering.ashx` modtager OwnTracks' POST og gemmer den seneste position.
+  GET svarer med `{ status, lat, lng, accuracyMeters, updatedMinutesAgo }`, hvor
+  positionen er **afrundet til 4 decimaler** (ca. 10 meter). Er positionen ældre
+  end 30 minutter, er `status` `stale`, og kortet skriver ærligt, at prikken
+  viser, hvor Villads sidst var. Er der slet ingen position, er `status`
+  `unavailable`.
+- POST kræver `?token=…`, som skal matche `App_Data/placering-token.txt`. Den
+  fil skrives af GitHub Actions ud fra secret'en `PLACERING_TOKEN` og udleveres
+  aldrig af IIS, så ingen andre kan flytte prikken. `?token=…&ryd=1` sletter
+  positionen med det samme (stop deling).
+- Kortet tegnes med **Leaflet** og fliser fra **OpenStreetMap** (hentes fra
+  unpkg/CDN, intet build-trin). Kan Leaflet ikke hentes, viser sektionen et
+  link til Google Maps i stedet.
+
+**Opsætning — to skridt, ingen konto og ingen betaling:**
+
+1. Sæt GitHub-secret'en `PLACERING_TOKEN` (Settings → Secrets and variables →
+   Actions) til en lang, tilfældig streng, fx:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+   ```
+2. Installér [OwnTracks](https://owntracks.org) på telefonen, vælg **HTTP** som
+   mode, og sæt URL'en til
+   `https://mig.villadsclaes.dk/api/placering.ashx?token=DIN_TOKEN`
+   (Tracker ID fx `VC`). Et rapporteringsinterval på 1-5 minutter er passende.
+
+Så snart telefonen sender sin første position, dukker prikken op på kortet —
+også uden at du rører siden igen.
+
+**Abonnér via Google Maps.** Boksen ved siden af kortet lader besøgende anmode
+om at følge Villads' placering i Google Maps. Google Maps laver selve
+delingslinket i appen (Placering → Del placering → Del via link), så det kan
+hjemmesiden ikke generere. Sæt det ind øverst i `js/placering.js`:
+
+```js
+const GOOGLE_MAPS_DELINGSLINK = "https://maps.app.goo.gl/…";
+```
+
+Er det tomt, bliver knappen i stedet en mail-anmodning til
+`villadsclaes@gmail.com`, så funktionen virker uden opsætning.
 
 #### Trin 1 — Installér og konfigurér OwnTracks på telefonen
 
@@ -278,6 +337,9 @@ ovenfor), kræver denne funktion blot:
 firebase deploy --only firestore:rules,functions
 ```
 
+Kortet med din placering kræver til gengæld **ingen** deploy af dette — det
+kører på webhotellet via `api/placering.ashx` (se afsnittet ovenfor).
+
 ## Opsætning (skal kun gøres én gang)
 
 ### 1. Find dine FTP-oplysninger hos webhotellet
@@ -310,6 +372,25 @@ Sektionen "Det lytter jeg til" viser, hvad du lytter til lige nu. Den kræver en
 4. Opret den som repository secret med navnet `LASTFM_API_KEY`, ligesom FTP-oplysningerne.
 
 Nøglen bliver kun lagt på webhotellet, aldrig i koden. Brugernavnet står øverst i `api/lastfm.ashx`. Mangler nøglen, bliver musik-sektionen bare ikke vist. Lokalt med `python -m http.server` bliver eksempeldata fra `api/lastfm-eksempel.json` vist, fordi Python-serveren ikke kan køre ASP.NET.
+
+#### Musikindsigt: grafer og vurderinger ud fra hele historikken
+
+Under "Det lytter jeg til" er der grafer over, hvornår jeg lytter, og hvad jeg lytter til, plus en vurdering af,
+om jeg er ked af det, gladere end normalt, har holdt fest, eller om børnene har overtaget kontoen.
+
+- `.github/workflows/musikindsigt.yml` kører hver halve time (og kan startes manuelt under "Actions").
+  Den bruger samme `LASTFM_API_KEY` og FTP-secrets som udgivelsen.
+- `scripts/musikindsigt.py` henter nye scrobbles fra Last.fm, slår genre-tags op for kunstnerne og regner det hele ud.
+  Første gang hentes hele historikken. Er den stor, sker det over et par kørsler.
+- Rådata ligger på grenen `musikdata` (én TSV-fil pr. måned), så master ikke får en commit hver halve time.
+  Den færdige `musik-indsigt.json` uploades direkte til `api/` på webhotellet.
+- **Telefonen:** Installér [pano scrobbler](https://github.com/kawaiiDango/pano-scrobbler) på Android, log ind med Last.fm,
+  og slå scrobbling til for de musik-apps, du bruger, og for "Pixel Now Playing" / "Hvad spiller". Så kommer
+  også det, telefonen hører i baggrunden, med i historikken.
+- **Gammel historik fra en CSV-fil** (fx fra lastfm-to-csv): Læg filen i mappen `import/` på grenen `musikdata`
+  (eller kør `python scripts/musikindsigt.py importer --csv fil.csv` lokalt). Dubletter fjernes automatisk.
+- Lokalt bliver opdigtede eksempeldata fra `api/musik-indsigt-eksempel.json` vist.
+  Lav dem igen med `python scripts/musikindsigt.py eksempel --ud api/musik-indsigt-eksempel.json`.
 
 ### 4. Første udgivelse
 

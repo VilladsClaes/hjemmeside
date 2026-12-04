@@ -1,0 +1,67 @@
+# Opdaterer musik-graferne og vurderingerne på forsiden hver halve time.
+# Henter nye scrobbles fra Last.fm (telefonen scrobbler via pano scrobbler, også det Androids "Hvad spiller" hører),
+# gemmer hele historikken på grenen "musikdata" og uploader den færdige api/musik-indsigt.json til webhotellet.
+# Første gang hentes hele historikken fra Last.fm. Det sker i bidder over et par kørsler, hvis den er stor.
+name: Musikindsigt
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: musikindsigt
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  opdater:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+    steps:
+      - name: Hent koden
+        uses: actions/checkout@v5
+
+      - name: Hent musikdata-grenen (eller opret den)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin musikdata > /dev/null; then
+            git fetch --depth=1 origin musikdata
+            git worktree add --detach musikdata FETCH_HEAD
+          else
+            git worktree add --detach musikdata
+            cd musikdata
+            git checkout --orphan musikdata-ny
+            git rm -rfq .
+            printf '# Musikdata\n\nHele lyttehistorikken fra Last.fm, vedligeholdt automatisk af .github/workflows/musikindsigt.yml på master.\nLæg en CSV-eksport i import/, så bliver den læst ind ved næste kørsel.\n' > README.md
+          fi
+
+      - name: Hent nyt fra Last.fm og regn ud
+        run: python3 scripts/musikindsigt.py opdater --data musikdata --ud musikdata/musik-indsigt.json --tidsbudget 1200
+
+      - name: Gem historikken
+        working-directory: musikdata
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "Ingen ændringer"; exit 0; fi
+          git commit -qm "Musikdata $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin HEAD:refs/heads/musikdata
+
+      - name: Upload til webhotellet
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_BRUGER: ${{ secrets.FTP_BRUGER }}
+          FTP_ADGANGSKODE: ${{ secrets.FTP_ADGANGSKODE }}
+          FTP_MAPPE: ${{ secrets.FTP_MAPPE }}
+        run: |
+          if [ -z "$FTP_SERVER" ]; then echo "::warning::FTP-secrets mangler"; exit 0; fi
+          curl --ssl-reqd --ftp-create-dirs -sS --retry 3 \
+            --user "$FTP_BRUGER:$FTP_ADGANGSKODE" \
+            -T musikdata/musik-indsigt.json \
+            "ftp://$FTP_SERVER/${FTP_MAPPE}api/musik-indsigt.json"
+          echo "Uploadet"

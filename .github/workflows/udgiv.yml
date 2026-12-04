@@ -40,6 +40,20 @@ jobs:
           mkdir -p App_Data
           printf "%s" "$LASTFM_API_KEY" > App_Data/lastfm-noegle.txt
 
+      # Kortet med min placering (api/placering.ashx) modtager GPS fra telefonen.
+      # Token'et skrives til App_Data, som IIS aldrig udleverer til besøgende.
+      - name: Gem placerings-token
+        if: env.HAR_FTP == 'true'
+        env:
+          PLACERING_TOKEN: ${{ secrets.PLACERING_TOKEN }}
+        run: |
+          if [[ ${#PLACERING_TOKEN} -lt 16 ]]; then
+            echo "::warning::PLACERING_TOKEN mangler eller er for kort, så kortet med min placering kan ikke modtage positioner. Se README.md."
+            exit 0
+          fi
+          mkdir -p App_Data
+          printf "%s" "$PLACERING_TOKEN" > App_Data/placering-token.txt
+
       - name: Upload via FTP
         if: env.HAR_FTP == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -58,6 +72,9 @@ jobs:
             api/lastfm-eksempel.json
             api/lastfm-top-eksempel.json
             api/blog-eksempel.json
+            api/musik-indsigt-eksempel.json
+            scripts/**
+            musikdata/**
             functions/**
             firebase.json
             firestore.rules
