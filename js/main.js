@@ -635,12 +635,44 @@
       .catch(function () { if (blogFejl) blogFejl.hidden = false; });
   }
 
-  // Musik fra Last.fm. api/lastfm.ashx henter data på serveren, så API-nøglen forbliver hemmelig.
-  // Python-serveren kan ikke køre ASP.NET, så lokalt vises eksempeldata i stedet.
+  // Musik fra ListenBrainz, hentet direkte i browseren (åbent API uden nøgle).
+  // Last.fm kræver nu Pro-abonnement for at læse historikken, så api/lastfm.ashx bruges ikke længere her.
+  // Lokalt vises eksempeldata, medmindre adressen har ?live
   var musik = document.querySelector("[data-musik]");
   if (musik && window.fetch) {
-    var lokal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-    var kilde = lokal ? "api/lastfm-eksempel.json" : "api/lastfm.ashx";
+    var lokal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]live\b/.test(location.search);
+    var LB_BRUGER = "villadsclaes";
+    var LB = "https://api.listenbrainz.org/1/user/" + LB_BRUGER;
+
+    // ListenBrainz' format -> det korte format, som resten af koden bruger
+    var tilSpor = function (l, nu) {
+      var md = l.track_metadata || {};
+      var kort = md.mbid_mapping || {};
+      var info = md.additional_info || {};
+      var udgivelse = kort.caa_release_mbid || kort.release_mbid || info.release_mbid;
+      var optagelse = kort.recording_mbid || info.recording_mbid;
+      return {
+        titel: md.track_name || "",
+        kunstner: md.artist_name || "",
+        album: md.release_name || "",
+        billede: udgivelse ? "https://coverartarchive.org/release/" + udgivelse + "/front-250" : "",
+        url: optagelse ? "https://musicbrainz.org/recording/" + optagelse : "https://listenbrainz.org/user/" + LB_BRUGER + "/",
+        nu: !!nu,
+        tid: nu ? 0 : l.listened_at
+      };
+    };
+    var hentData = function () {
+      if (lokal) return fetch("api/lastfm-eksempel.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; });
+      var json = function (url) {
+        return fetch(url, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      };
+      return Promise.all([json(LB + "/playing-now"), json(LB + "/listens?count=9")]).then(function (svar) {
+        var nu = (((svar[0] || {}).payload || {}).listens || [])[0];
+        var seneste = (((svar[1] || {}).payload || {}).listens || []).map(function (l) { return tilSpor(l, false); });
+        var spor = nu ? [tilSpor(nu, true)].concat(seneste.slice(0, 8)) : seneste;
+        return { spor: spor };
+      });
+    };
     var nuKort = musik.querySelector("[data-nu]");
     var liste = musik.querySelector("[data-spor]");
     var pille = document.querySelector("[data-nu-pill]");
@@ -687,9 +719,9 @@
       return c;
     };
 
-    // Link kun til Last.fm selv, aldrig til hvad som helst der måtte stå i data
+    // Link kun til de kendte musiktjenester, aldrig til hvad som helst der måtte stå i data
     var link = function (spor) {
-      if (!/^https:\/\/www\.last\.fm\//.test(spor.url)) return el("div");
+      if (!/^https:\/\/(www\.last\.fm|musicbrainz\.org|listenbrainz\.org)\//.test(spor.url)) return el("div");
       var a = el("a");
       a.href = spor.url;
       a.rel = "noopener";
@@ -771,8 +803,7 @@
     };
 
     var hent = function () {
-      fetch(kilde, { cache: "no-store" })
-        .then(function (r) { return r.ok ? r.json() : null; })
+      hentData()
         .then(vis)
         .catch(function () {}); // Går det galt, forbliver sektionen bare skjult
     };

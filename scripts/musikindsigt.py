@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Musikindsigt: hele min lyttehistorik fra Last.fm, gjort til grafer og (halvseriøse) vurderinger.
+"""Musikindsigt: hele min lyttehistorik fra ListenBrainz, gjort til grafer og (halvseriøse) vurderinger.
 
 Kører i GitHub Actions (se .github/workflows/musikindsigt.yml) hver halve time:
 
-  1. Henter nye scrobbles fra Last.fm siden sidste kørsel. Er historikken tom, hentes ALT
+  1. Henter nye lytninger fra ListenBrainz siden sidste kørsel. Er historikken tom, hentes ALT
      (i bidder, så en kørsel aldrig tager mere end --tidsbudget sekunder).
-  2. Slår genre-tags op for kunstnerne (artist.getTopTags) og gemmer dem.
+  2. Slår genre-tags op for kunstnerne (MusicBrainz' tags via ListenBrainz) og gemmer dem.
   3. Regner statistik, stemning og "personlighed" ud og skriver én lille JSON-fil,
      som forsiden viser (api/musik-indsigt.json på webhotellet).
 
-Rådata (alle scrobbles) ligger på grenen "musikdata" som historik/ÅÅÅÅ-MM.tsv, så master
+Rådata (alle lytninger) ligger på grenen "musikdata" som historik/ÅÅÅÅ-MM.tsv, så master
 ikke får en commit hver halve time. Telefonen (pano scrobbler, inkl. Androids
-"Hvad spiller"-genkendelse) og computeren scrobbler til Last.fm, så alt ender samme sted.
+"Hvad spiller"-genkendelse) og computeren scrobbler til ListenBrainz, så alt ender samme sted.
+Last.fm blev droppet, fordi deres API kræver Pro-abonnement for at læse historikken.
 
 Kommandoer:
-  opdater   hent nyt fra Last.fm, slå tags op og skriv JSON (kræver LASTFM_API_KEY)
+  opdater   hent nyt fra ListenBrainz, slå tags op og skriv JSON (ingen nøgle nødvendig)
   analyser  skriv kun JSON ud fra de data, der allerede ligger lokalt
   importer  læs en CSV-eksport (fx fra lastfm-to-csv) ind i historikken
   eksempel  lav opdigtet eksempeldata til lokal udvikling (api/musik-indsigt-eksempel.json)
@@ -38,8 +39,8 @@ import urllib.request
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
-BRUGER = "villadsclaes"
-API = "https://ws.audioscrobbler.com/2.0/"
+BRUGER = os.environ.get("LISTENBRAINZ_USER") or "villadsclaes"
+API = "https://api.listenbrainz.org/"
 UGEDAGE = ["man", "tir", "ons", "tor", "fre", "lør", "søn"]
 
 # ---------------------------------------------------------------------------
@@ -178,68 +179,102 @@ def importer_csv(sti):
 # ---------------------------------------------------------------------------
 
 
-def lastfm(metode, **params):
-    noegle = os.environ.get("LASTFM_API_KEY", "").strip()
-    if not noegle:
-        raise SystemExit("LASTFM_API_KEY mangler")
-    params.update(method=metode, api_key=noegle, format="json")
-    url = API + "?" + urllib.parse.urlencode(params)
-    for forsoeg in range(5):
+def listenbrainz(sti, **params):
+    """GET mod ListenBrainz' åbne API. Der skal ingen nøgle til, men en token (LISTENBRAINZ_TOKEN) giver højere grænser."""
+    url = API + sti + ("?" + urllib.parse.urlencode(params) if params else "")
+    hoved = {"User-Agent": "musikindsigt/1.0 (personligt hobbyprojekt)"}
+    token = os.environ.get("LISTENBRAINZ_TOKEN", "").strip()
+    if token:
+        hoved["Authorization"] = "Token " + token
+    for forsoeg in range(6):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "hjemmeside-musikindsigt/1.0"})
-            with urllib.request.urlopen(req, timeout=30) as svar:
-                data = json.load(svar)
-            if "error" in data:
-                if data["error"] in (6,):  # kunstner/side findes ikke
-                    return None
-                raise RuntimeError("Last.fm-fejl %s: %s" % (data["error"], data.get("message")))
-            return data
-        except (urllib.error.URLError, RuntimeError, TimeoutError, ValueError) as fejl:
-            if forsoeg == 4:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hoved), timeout=60) as svar:
+                tilbage = svar.headers.get("X-RateLimit-Remaining")
+                if tilbage is not None and int(tilbage) < 2:
+                    time.sleep(int(svar.headers.get("X-RateLimit-Reset-In") or 5) + 1)
+                return json.load(svar)
+        except urllib.error.HTTPError as fejl:
+            try:
+                besked = json.load(fejl).get("error")
+            except (ValueError, AttributeError):
+                besked = None
+            if fejl.code == 429:
+                vent = int(fejl.headers.get("X-RateLimit-Reset-In") or 10) + 1
+                print("  for mange kald, venter %d s" % vent, file=sys.stderr)
+                time.sleep(vent)
+                continue
+            if 400 <= fejl.code < 500:
+                raise SystemExit("ListenBrainz afviste %s (HTTP %d): %s" % (sti, fejl.code, besked))
+            if forsoeg == 5:
+                raise
+            print("  forsøg %d fejlede (HTTP %d), prøver igen" % (forsoeg + 1, fejl.code), file=sys.stderr)
+            time.sleep(2 + forsoeg * 3)
+        except (urllib.error.URLError, TimeoutError, ValueError) as fejl:
+            if forsoeg == 5:
                 raise
             print("  forsøg %d fejlede (%s), prøver igen" % (forsoeg + 1, fejl), file=sys.stderr)
             time.sleep(2 + forsoeg * 3)
 
 
-def hent_scrobbles(spor, tilstand, deadline):
-    """Henter manglende scrobbles side for side. Et 'hul' huskes i tilstanden, så store hentninger fortsætter næste gang."""
+def hent_scrobbles(spor, tilstand, mbids, deadline):
+    """Henter manglende lytninger, nyeste først, 1000 ad gangen.
+
+    Et 'hul' (fra, til) huskes i tilstanden, så en stor første hentning fortsætter ved næste kørsel.
+    Kunstnernes MusicBrainz-id'er gemmes i mbids, så genrerne kan slås op bagefter.
+    """
     hul = tilstand.get("hul")
-    if not hul:
+    if not hul or "side" in hul:  # "side" stammer fra den gamle Last.fm-version
         senest = max((s[0] for s in spor), default=0)
-        hul = {"fra": senest + 1, "til": int(time.time()), "side": 1}
+        hul = {"fra": senest + 1, "til": int(time.time()) + 1}
     nye = []
     while time.time() < deadline:
-        data = lastfm("user.getrecenttracks", user=BRUGER, limit=200, page=hul["side"], to=hul["til"], **({"from": hul["fra"]} if hul["fra"] > 1 else {}))
-        rt = (data or {}).get("recenttracks", {})
-        sider = int(rt.get("@attr", {}).get("totalPages", 0) or 0)
-        for t in rt.get("track", []):
-            if not isinstance(t, dict) or "date" not in t:
-                continue  # "spiller nu" har ingen dato
-            nye.append((int(t["date"]["uts"]), _ren(t["artist"].get("#text")), _ren(t.get("name")), _ren(t.get("album", {}).get("#text"))))
-        print("  side %d/%d" % (hul["side"], sider))
-        if hul["side"] >= sider:
+        data = listenbrainz("1/user/%s/listens" % urllib.parse.quote(BRUGER), count=1000, max_ts=hul["til"])
+        lytninger = ((data or {}).get("payload") or {}).get("listens") or []
+        foer = len(nye)
+        mindst = hul["til"]
+        for l in lytninger:
+            t = int(l.get("listened_at") or 0)
+            mindst = min(mindst, t)
+            if t < hul["fra"]:
+                continue
+            md = l.get("track_metadata") or {}
+            kunstner, nummer = _ren(md.get("artist_name")), _ren(md.get("track_name"))
+            if not kunstner or not nummer:
+                continue
+            nye.append((t, kunstner, nummer, _ren(md.get("release_name"))))
+            kort = md.get("mbid_mapping") or {}
+            ids = kort.get("artist_mbids") or (md.get("additional_info") or {}).get("artist_mbids") or []
+            if ids and kunstner not in mbids:
+                mbids[kunstner] = ids[0]
+        print("  %d lytninger før %s" % (len(nye) - foer, datetime.fromtimestamp(hul["til"], timezone.utc).strftime("%Y-%m-%d")))
+        if not lytninger or mindst < hul["fra"]:
             hul = None
             break
-        hul["side"] += 1
-        time.sleep(0.25)
+        # max_ts er eksklusiv; +1 og dubletfjernelse sikrer, at lytninger med samme sekund ikke tabes
+        hul["til"] = mindst + 1 if mindst + 1 < hul["til"] else mindst
+        time.sleep(0.3)
     tilstand["hul"] = hul
     return nye
 
 
-def hent_tags(spor, tags, deadline, maks):
+def hent_tags(spor, tags, mbids, deadline, maks):
+    """Slår genre-tags op i MusicBrainz' data via ListenBrainz, op til 25 kunstnere pr. kald."""
     taelling = Counter(s[1] for s in spor)
-    mangler = [k for k, _ in taelling.most_common() if k not in tags][:maks]
-    for i, kunstner in enumerate(mangler):
+    mangler = [k for k, _ in taelling.most_common() if k not in tags and k in mbids][:maks]
+    for i in range(0, len(mangler), 25):
         if time.time() > deadline:
             break
-        data = lastfm("artist.gettoptags", artist=kunstner, autocorrect=1)
-        liste = ((data or {}).get("toptags") or {}).get("tag") or []
-        if isinstance(liste, dict):
-            liste = [liste]
-        tags[kunstner] = [[t["name"].strip().lower(), int(t.get("count") or 0)] for t in liste[:12] if int(t.get("count") or 0) >= 5]
-        if i % 50 == 0:
-            print("  tags %d/%d" % (i, len(mangler)))
-        time.sleep(0.2)
+        bid = mangler[i:i + 25]
+        data = listenbrainz("1/metadata/artist/", artist_mbids=",".join(mbids[k] for k in bid), inc="tag") or []
+        pr_mbid = {}
+        for a in data if isinstance(data, list) else []:
+            liste = ((a.get("tag") or {}).get("artist")) or []
+            liste = sorted(liste, key=lambda t: -int(t.get("count") or 0))
+            pr_mbid[a.get("artist_mbid") or a.get("mbid")] = [[t["tag"].strip().lower(), int(t.get("count") or 0)] for t in liste[:12] if int(t.get("count") or 0) >= 1]
+        for k in bid:
+            tags[k] = pr_mbid.get(mbids[k], [])
+        print("  tags %d/%d" % (min(i + 25, len(mangler)), len(mangler)))
+        time.sleep(0.5)
 
 
 # ---------------------------------------------------------------------------
@@ -267,6 +302,10 @@ STEMNING = {
     "darkwave": (-.6, .3), "gothic": (-.6, .2), "christmas": (.7, .1), "jul": (.7, .1), "children's music": (.8, .4),
     "soundtrack": (.1, 0), "epic": (.2, .6), "energetic": (.4, 1), "aggressive": (-.5, 1), "beautiful": (.3, -.4),
     "atmospheric": (-.2, -.5), "uplifting": (.9, .5), "nostalgic": (-.2, -.3),
+    "electronic": (.1, .4), "electronica": (.1, .2), "idm": (-.1, .3), "downtempo": (0, -.5), "modern classical": (-.2, -.7),
+    "neoclassical": (-.2, -.7), "contemporary classical": (-.2, -.6), "instrumental": (0, -.3), "minimal": (0, -.2),
+    "minimal techno": (0, .6), "deep house": (.3, .5), "nu jazz": (.3, .1), "glitch": (-.1, .4), "drone": (-.4, -.8),
+    "film score": (0, -.3), "electro-pop": (.4, .6), "dance-punk": (.3, .9), "big beat": (.4, .9), "breakbeat": (.2, .8),
 }
 
 FEST = {"party", "dance", "club", "edm", "house", "eurodance", "disco", "schlager", "techno", "dance-pop", "electro",
@@ -276,15 +315,17 @@ BOERN = {"children's music", "childrens music", "children", "kids", "kids music"
          "nursery rhymes", "lullaby", "lullabies", "disney", "barnemusik", "kindermusik", "for kids", "ramasjang"}
 BOERN_KUNSTNERE = {"bamses venner", "kaj & andrea", "pinkfong", "cocomelon", "super simple songs", "minimix", "alvilda",
                    "bennys bøger", "katrine lilleøre", "rasmus klump", "gurli gris", "peppa pig", "pjerrot", "onkel reje",
-                   "hvalpepatruljen", "paw patrol", "kidz bop kids", "ramasjang", "bluey", "baby shark", "lukas & rasmus"}
+                   "hvalpepatruljen", "paw patrol", "kidz bop kids", "ramasjang", "bluey", "baby shark", "lukas & rasmus",
+                   "sigurd barrett", "kaj og andrea", "pippi langstrømpe", "astrid lindgren", "jul på slottet", "cirkeline",
+                   "mumitroldene", "bubber", "motor mille", "anders and", "disney"}
 
 # Rentfrow & Goslings fem musikdimensioner (MUSIC-modellen), fundet via ord i tags
 FAMILIER = [
-    ("Rolig", "mellow", ["chill", "ambient", "lounge", "soft rock", "trip-hop", "downtempo", "acoustic", "lo-fi", "dream pop", "mellow", "piano"]),
+    ("Rolig", "mellow", ["chill", "ambient", "lounge", "soft rock", "trip-hop", "downtempo", "acoustic", "lo-fi", "dream pop", "mellow", "piano", "electronica"]),
     ("Jordnær", "unpretentious", ["country", "folk", "dansktop", "schlager", "americana", "singer-songwriter", "christmas", "children"]),
-    ("Sofistikeret", "sophisticated", ["classical", "jazz", "blues", "opera", "world", "experimental", "avant-garde", "bossa", "baroque", "contemporary classical", "post-rock", "instrumental"]),
+    ("Sofistikeret", "sophisticated", ["classical", "jazz", "blues", "opera", "world", "experimental", "avant-garde", "bossa", "baroque", "contemporary classical", "post-rock", "instrumental", "idm", "neoclassical", "modern classical", "glitch", "drone"]),
     ("Intens", "intense", ["rock", "punk", "metal", "grunge", "hardcore", "alternative", "emo", "post-punk", "shoegaze"]),
-    ("Moderne", "contemporary", ["hip-hop", "hip hop", "rap", "electronic", "dance", "house", "edm", "techno", "funk", "soul", "rnb", "r&b", "reggae", "pop", "trap", "disco"]),
+    ("Moderne", "contemporary", ["hip-hop", "hip hop", "rap", "dance", "house", "edm", "techno", "funk", "soul", "rnb", "r&b", "reggae", "pop", "trap", "disco"]),
 ]
 
 # Tags, der ikke siger noget om musikken
@@ -316,7 +357,8 @@ def kunstner_maal(profil, kunstner):
             w += vaegt
     fest = sum(vaegt for t, vaegt in p.items() if t in FEST)
     boern = sum(vaegt for t, vaegt in p.items() if t in BOERN or "children" in t or "børn" in t)
-    if kunstner.lower() in BOERN_KUNSTNERE:
+    navn = kunstner.lower()
+    if any(b in navn for b in BOERN_KUNSTNERE):
         boern = 1.0
     fam = []
     for _, _, ord_ in FAMILIER:
@@ -476,7 +518,7 @@ def analyser(spor, tags, nu=None):
     for s, d in zip(spor, lok):
         pr_aar_alle[d.year] += 1
         pr_aar_genre[d.year][hovedgenre.get(s[1])] += 1
-    aar = [y for y in sorted(pr_aar_alle) if pr_aar_n[y] >= 0.3 * pr_aar_alle[y]]  # kun år, hvor tags dækker rimeligt
+    aar = [y for y in sorted(pr_aar_alle) if pr_aar_alle[y] >= 100 and pr_aar_n[y] >= 0.3 * pr_aar_alle[y]]  # kun år med nok musik og tags
     stroem = {
         "aar": aar,
         "tags": stroem_tags,
@@ -537,7 +579,9 @@ def analyser(spor, tags, nu=None):
     # Ligner ugens musik den sædvanlige? Tag-profil (genrer) og stemning vægtes sammen.
     lighed_tags = cosinus(tag_vektor(voksen7, profil), tag_vektor(basis_spor, profil)) if voksen7 else 0
     afstand = math.hypot(uge7["v"] - basis["v"], uge7["e"] - basis["e"]) if uge7["v"] is not None and basis["v"] is not None else 0
-    match = _klip(100 * (0.75 * lighed_tags + 0.25 * max(0, 1 - afstand * 2.5)), 0, 100) if seneste7 else None
+    # For få lytninger med kendte genrer giver ingen meningsfuld sammenligning
+    kendte7 = sum(1 for s in voksen7 if profil.get(s[1]))
+    match = _klip(100 * (0.75 * lighed_tags + 0.25 * max(0, 1 - afstand * 2.5)), 0, 100) if kendte7 >= 15 else None
 
     # gentagelser: samme nummer mange gange inden for et døgn
     gentaget = Counter((s[1], s[2]) for s in seneste24).most_common(1)
@@ -592,7 +636,7 @@ def analyser(spor, tags, nu=None):
     if znye >= 1.5 and len(seneste7) >= 20:
         signaler.append({"type": "ny", "titel": "På opdagelse",
                          "tekst": "%d %% af ugens lytninger er kunstnere, jeg aldrig har hørt før." % pct(nye7), "styrke": round(znye, 2)})
-    if zn <= -1.3:
+    if zn <= -1.3 or (seneste7 and len(voksen7) < 0.35 * fordeling("n")[0]):
         signaler.append({"type": "stille", "titel": "Stille uge",
                          "tekst": "Kun %d numre de sidste 7 dage. Travlt, eller er der bare stille derhjemme?" % len(voksen7), "styrke": round(-zn, 2)})
     elif zn >= 1.5:
@@ -653,7 +697,7 @@ def analyser(spor, tags, nu=None):
 
     # stemningskort: baseline + de seneste 12 uger
     trail = [{"uge": m["uge"], "v": round(m["v"], 3), "e": round(m["e"], 3), "n": m["n"]} for m in uge_maal[-12:] if m["v"] is not None]
-    if uge7["v"] is not None:
+    if uge7["v"] is not None and kendte7 >= 15:
         trail.append({"uge": "nu", "v": round(uge7["v"], 3), "e": round(uge7["e"], 3), "n": uge7["n"]})
 
     aar_lyttet = (nu - spor[0][0]) / (365.25 * 86400)
@@ -805,7 +849,8 @@ def main():
     spor = laes_historik(a.data)
     tags = laes_json(os.path.join(a.data, "tags.json"), {})
     tilstand = laes_json(os.path.join(a.data, "tilstand.json"), {})
-    print("Historik: %d scrobbles, tags for %d kunstnere" % (len(spor), len(tags)))
+    mbids = laes_json(os.path.join(a.data, "mbids.json"), {})
+    print("Historik: %d lytninger, tags for %d kunstnere" % (len(spor), len(tags)))
 
     # CSV'er lagt i import/ (eller givet med --csv) bliver læst ind og derefter fjernet
     csv_filer = list(a.csv) + sorted(glob.glob(os.path.join(a.data, "import", "*.csv")))
@@ -818,14 +863,16 @@ def main():
 
     if a.kommando == "opdater":
         deadline = time.time() + a.tidsbudget
-        nye = hent_scrobbles(spor, tilstand, deadline)
-        print("Hentede %d nye scrobbles%s" % (len(nye), " (fortsætter næste gang)" if tilstand.get("hul") else ""))
+        nye = hent_scrobbles(spor, tilstand, mbids, deadline)
+        print("Hentede %d nye lytninger%s" % (len(nye), " (fortsætter næste gang)" if tilstand.get("hul") else ""))
         spor = sorted(set(spor) | set(nye))
-        hent_tags(spor, tags, deadline + 120, a.maks_tags)
+        # Genrerne får mindst 5 minutter, også når hentningen har brugt hele budgettet
+        hent_tags(spor, tags, mbids, max(deadline, time.time() + 300), a.maks_tags)
 
     if a.kommando in ("opdater", "importer") or csv_filer:
         skriv_historik(a.data, spor)
         skriv_json(os.path.join(a.data, "tags.json"), tags)
+        skriv_json(os.path.join(a.data, "mbids.json"), mbids)
         skriv_json(os.path.join(a.data, "tilstand.json"), tilstand)
 
     resultat = analyser(spor, tags)

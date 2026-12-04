@@ -1,4 +1,4 @@
-// Musikindsigt: grafer og vurderinger ud fra hele min lyttehistorik på Last.fm.
+// Musikindsigt: grafer og vurderinger ud fra hele min lyttehistorik på ListenBrainz.
 // Tallene regnes ud af scripts/musikindsigt.py i GitHub Actions hver halve time og lægges i api/musik-indsigt.json.
 // Lokalt (python -m http.server) bruges opdigtede eksempeldata fra api/musik-indsigt-eksempel.json.
 (function () {
@@ -7,7 +7,7 @@
   var rod = document.querySelector("[data-indsigt]");
   if (!rod || !window.fetch) return;
 
-  var lokal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  var lokal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]live\b/.test(location.search);
   var kilde = lokal ? "api/musik-indsigt-eksempel.json" : "api/musik-indsigt.json";
   var SVGNS = "http://www.w3.org/2000/svg";
   var DAGE = ["man", "tir", "ons", "tor", "fre", "lør", "søn"];
@@ -17,7 +17,7 @@
   var data = null;
   var valg = { ugeur: "alt", top: "alt" };
 
-  // Pæne danske navne til de mest almindelige Last.fm-tags
+  // Pæne danske navne til de mest almindelige genre-tags
   var TAGNAVNE = {
     "rock": "Rock", "danish": "Dansk", "pop": "Pop", "alternative": "Alternativ", "melancholic": "Melankolsk", "indie": "Indie",
     "folk": "Folk", "electronic": "Elektronisk", "dance": "Dans", "ambient": "Ambient", "singer-songwriter": "Sangskriver",
@@ -28,7 +28,7 @@
     "soundtrack": "Filmmusik", "acoustic": "Akustisk", "piano": "Klaver", "sad": "Trist", "happy": "Glad", "party": "Fest",
     "post-punk": "Postpunk", "hard rock": "Hård rock", "new wave": "New wave", "synthpop": "Synthpop", "dream pop": "Dream pop",
     "atmospheric": "Atmosfærisk", "instrumental": "Instrumental", "edm": "EDM", "funk": "Funk", "rnb": "R&B", "r&b": "R&B",
-    "children's music": "Børnemusik", "dansk": "Dansk", "danish pop": "Dansk pop", "dansktop": "Dansktop", "christmas": "Jul"
+    "children's music": "Børnemusik", "idm": "IDM", "downtempo": "Downtempo", "electronica": "Electronica", "modern classical": "Moderne klassisk", "neoclassical": "Neoklassisk", "minimal": "Minimal", "glitch": "Glitch", "drone": "Drone", "film score": "Filmmusik", "deep house": "Deep house", "dansk": "Dansk", "danish pop": "Dansk pop", "dansktop": "Dansktop", "christmas": "Jul"
   };
   var tagNavn = function (t) { return TAGNAVNE[t] || t.charAt(0).toUpperCase() + t.slice(1); };
 
@@ -435,7 +435,7 @@
     liste.forEach(function (k) {
       var li = el("li");
       var a = el("a");
-      a.href = "https://www.last.fm/music/" + encodeURIComponent(k[0]).replace(/%20/g, "+");
+      a.href = "https://musicbrainz.org/search?type=artist&query=" + encodeURIComponent(k[0]);
       a.rel = "noopener";
       a.textContent = k[0];
       li.appendChild(a);
