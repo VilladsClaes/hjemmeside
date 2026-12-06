@@ -60,9 +60,12 @@ jobs:
           FTP_ADGANGSKODE: ${{ secrets.FTP_ADGANGSKODE }}
           FTP_MAPPE: ${{ secrets.FTP_MAPPE }}
         run: |
-          if [ -z "$FTP_SERVER" ]; then echo "::warning::FTP-secrets mangler"; exit 0; fi
+          if [ -z "$FTP_BRUGER" ]; then echo "::warning::FTP-secrets mangler"; exit 0; fi
+          # Simplys certifikat gælder for ftp.simply.com, ikke for et alias som ftp.villadsclaes.dk.
+          # Derfor forbindes der til det rigtige navn, så certifikatet stadig bliver tjekket.
+          VAERT=ftp.simply.com
           curl --ssl-reqd --ftp-create-dirs -sS --retry 3 \
             --user "$FTP_BRUGER:$FTP_ADGANGSKODE" \
             -T musikdata/musik-indsigt.json \
-            "ftp://$FTP_SERVER/${FTP_MAPPE}api/musik-indsigt.json"
+            "ftp://$VAERT/${FTP_MAPPE}api/musik-indsigt.json"
           echo "Uploadet"
