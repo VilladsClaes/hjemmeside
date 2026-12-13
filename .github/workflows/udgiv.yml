@@ -13,7 +13,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hent koden
+        uses: actions/checkout@v5
+
+      - name: Brug Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Test hjemmeside og Cloud Functions
+        run: npm test --prefix functions
+
   udgiv:
+    needs: test
     runs-on: ubuntu-latest
     env:
       HAR_FTP: ${{ secrets.FTP_SERVER != '' }}

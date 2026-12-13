@@ -29,6 +29,7 @@ stavning.html   Stav et navn/ord med det danske stavealfabet og del et link — 
 avatar.html     Byg en lille avatar og hent den som et rigtigt PNG-billede (canvas → toBlob())
 citat.html      Skriv et citat, vælg et tema, og hent det som et delbart PNG-billede (canvas → toBlob())
 replik.html     Skriv en replik i en talebobbel, og del den med et rigtigt link — alt data ligger i selve linket
+privatliv.html  Forklarer hvad hjemmesidens funktioner gemmer og sender til eksterne tjenester
 css/style.css   Al styling. Farverne ligger som variabler øverst i filen
 js/main.js      Hilsen, tema, menu, scroll-animation, interaktive værksteder og musik
 js/legeplads.js Interaktioner til legepladsens små UI-demoer
@@ -232,6 +233,9 @@ returnerer selve afstanden (plus hvor længe siden positionen blev opdateret).
 Positionen gemmes i Firestore-collection'en `location`, som
 `firestore.rules` eksplicit gør utilgængelig for enhver klient — kun Cloud
 Functions (Admin SDK) kan læse/skrive den.
+Den seneste position slettes automatisk, når den er ældre end
+`MAX_LOCATION_AGE_MINUTES` (standard: 30 minutter). Oprydningen kører sammen
+med en separat planlagt Cloud Function hvert 15. minut.
 
 #### Trin 1 — Installér og konfigurér OwnTracks på telefonen
 
@@ -328,6 +332,12 @@ Gå til fanen **Actions** → **Udgiv til webhotel** → **Run workflow**. Efter
    ```
 
 4. Vent et minut. Så er siden opdateret.
+
+## Tests
+
+Kør `npm test --prefix functions` for at kontrollere hjemmesidens lokale links,
+at legepladsens kort og tælling stemmer, samt koordinatberegning og udløb af
+GPS-data. GitHub Actions kører de samme tests, før den uploader til webhotellet.
 
 ## Fejlfinding
 

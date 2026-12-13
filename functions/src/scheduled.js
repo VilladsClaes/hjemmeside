@@ -7,8 +7,23 @@ const googleTasks = require("./lib/googleTasks");
 const params = require("./lib/params");
 const providers = require("./lib/providers");
 const { saveTokens } = require("./lib/tokenStore");
+const { isLocationExpired } = require("./lib/location");
 
 const sharedSecrets = [params.TOKEN_ENCRYPTION_KEY, params.MS_CLIENT_SECRET, params.GOOGLE_CLIENT_SECRET];
+
+const purgeExpiredLocation = onSchedule("every 15 minutes", async () => {
+  const maxAgeMinutes = Number(params.MAX_LOCATION_AGE_MINUTES.value()) || 30;
+  const db = getFirestore();
+  const locationRef = db.collection("location").doc("current");
+  await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(locationRef);
+    if (!snapshot.exists) return;
+    const updatedAt = snapshot.data().updatedAt;
+    if (isLocationExpired(updatedAt, Date.now(), maxAgeMinutes * 60000)) {
+      transaction.delete(locationRef);
+    }
+  });
+});
 
 /**
  * Henter ændringer fra den aktive udbyder (fuldført/omdøbt/slettet direkte i
@@ -88,4 +103,4 @@ async function pullFromGoogle() {
   }
 }
 
-module.exports = { pullTaskChanges };
+module.exports = { pullTaskChanges, purgeExpiredLocation };

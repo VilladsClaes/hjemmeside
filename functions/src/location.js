@@ -11,31 +11,7 @@ const crypto = require("crypto");
 const { onRequest, onCall, HttpsError } = require("firebase-functions/v2/https");
 const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
 const params = require("./lib/params");
-
-const EARTH_RADIUS_M = 6371000;
-
-function toRad(deg) {
-  return (deg * Math.PI) / 180;
-}
-
-/** Haversine-afstand mellem to punkter, i meter. */
-function haversineMeters(lat1, lon1, lat2, lon2) {
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return EARTH_RADIUS_M * c;
-}
-
-function isValidLat(value) {
-  return typeof value === "number" && Number.isFinite(value) && value >= -90 && value <= 90;
-}
-
-function isValidLon(value) {
-  return typeof value === "number" && Number.isFinite(value) && value >= -180 && value <= 180;
-}
+const { haversineMeters, isValidLat, isValidLon } = require("./lib/location");
 
 /** Konstant-tid-sammenligning af token, så det ikke kan gættes via timing. */
 function tokensMatch(provided, expected) {

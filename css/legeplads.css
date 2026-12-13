@@ -12,10 +12,16 @@
 .playground-hero h1 { max-width: 780px; margin-bottom: 18px; }
 .playground-hero .lead { max-width: 680px; color: var(--muted); font-size: 1.15rem; margin-bottom: 28px; }
 .playground-count { margin-left: 14px; color: var(--muted); font-size: .9rem; }
+.playground-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; }
+.playground-start span { color: var(--muted); font-size: .9rem; }
+.playground-start a { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: .88rem; text-decoration: none; }
+.playground-start a:hover { border-color: var(--fjord); color: var(--fjord); }
+.playground-start a:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
 .experiment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .experiment {
   min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--surface); box-shadow: var(--shadow);
+  content-visibility: auto; contain-intrinsic-size: auto 420px;
 }
 .experiment-wide { grid-column: 1 / -1; }
 .experiment-heading { display: flex; gap: 14px; align-items: flex-start; min-height: 67px; margin-bottom: 16px; }

@@ -14,7 +14,7 @@ const {
 } = require("./src/approvals");
 const { msOauthStart, msOauthCallback } = require("./src/oauthMicrosoft");
 const { googleOauthStart, googleOauthCallback } = require("./src/oauthGoogle");
-const { pullTaskChanges } = require("./src/scheduled");
+const { pullTaskChanges, purgeExpiredLocation } = require("./src/scheduled");
 const { reportLocation, getDistanceToVisitor } = require("./src/location");
 
 // Godkendelse/afvisning af besøgendes forslag (kaldes fra opgaveliste-admin.html)
@@ -38,6 +38,7 @@ exports.googleOauthCallback = googleOauthCallback;
 // Planlagt synkronisering: henter ændringer (fuldført/omdøbt/slettet) fra
 // den aktive udbyder tilbage til den offentlige side.
 exports.pullTaskChanges = pullTaskChanges;
+exports.purgeExpiredLocation = purgeExpiredLocation;
 
 // Live afstand til besøgende: modtager Villads' GPS-position fra OwnTracks
 // (reportLocation), og beregner server-side afstanden til en besøgende, der

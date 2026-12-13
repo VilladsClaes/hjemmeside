@@ -8,6 +8,7 @@
   "main": "index.js",
   "scripts": {
     "lint": "echo \"(ingen linter konfigureret endnu)\"",
+    "test": "node --test",
     "serve": "firebase emulators:start --only functions,firestore",
     "shell": "firebase functions:shell",
     "deploy": "firebase deploy --only functions,firestore:rules"

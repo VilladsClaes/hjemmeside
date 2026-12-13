@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="da" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privatliv · Villads Claes</title>
+  <meta name="description" content="Læs hvilke oplysninger hjemmesidens funktioner bruger, og hvad der gemmes i din browser eller Firebase.">
+  <meta name="theme-color" content="#f6f4ef">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#indhold">Spring til indhold</a>
+  <header class="site-header">
+    <nav class="wrap nav" aria-label="Hovedmenu">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>Villads</a>
+      <ul class="nav-links" id="menu">
+        <li><a href="./">Forside</a></li>
+        <li><a href="legeplads.html">Legeplads</a></li>
+        <li><a href="cv.html">CV</a></li>
+      </ul>
+      <div class="nav-tools">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Skift mellem lyst og mørkt tema">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <button class="icon-btn menu-btn" type="button" data-menu aria-controls="menu" aria-expanded="false" aria-label="Åbn menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/><path class="close-menu-icon" d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+  <main id="indhold">
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Kort fortalt</span>
+          <h1>Privatliv på hjemmesiden</h1>
+          <p>Her kan du se, hvad hjemmesidens funktioner gemmer eller sender videre. Du behøver ikke dele oplysninger for at læse siden.</p>
+        </div>
+        <div class="grid grid-2">
+          <article class="card">
+            <h2>Det, der gemmes i din browser</h2>
+            <p>Dit tema, valgte byer, idébog, egne nedtællinger og invitationer samt enkelte værktøjers indstillinger gemmes lokalt i browseren. De sendes ikke til mig alene ved at blive gemt. Sletter du browserens lokale data, forsvinder de også.</p>
+            <p>Nedtællinger, invitationer, stavninger og replikker kan deles via et link. Linket indeholder oplysningerne i kodet, men <strong>ikke krypteret</strong>, form. Del derfor ikke følsomme oplysninger i dem.</p>
+          </article>
+          <article class="card">
+            <h2>Indsendelser og konti</h2>
+            <p>Hvis du foreslår en opgave eller sender et citat, bliver teksten gemt i Firebase, indtil jeg godkender eller afviser den. Formularerne kan også bede om et navn eller lade dig tilføje kontaktoplysninger; de oplysninger er tilgængelige for mig sammen med indsendelsen. Godkendte opgaver og citater kan vises offentligt.</p>
+            <p>Opgavelistens konto- og loginfunktion bruger Firebase Authentication. Vurderinger gemmes kun som samlede stemmetal og gennemsnit; siden gemmer ikke den enkelte stemme eller et bruger-id for den.</p>
+          </article>
+          <article class="card">
+            <h2>Live afstand og placering</h2>
+            <p>Kun hvis du trykker på knappen for live afstand og giver browseren tilladelse, sendes din aktuelle placering til en Firebase Cloud Function for at beregne afstanden. Hjemmesidens kode gemmer ikke din placering; funktionen sender kun afstanden og positionens alder tilbage.</p>
+            <p>Min enheds seneste position opbevares privat i Firebase og er ikke tilgængelig for besøgende. Den slettes automatisk, når den er over den konfigurerede aldersgrænse (30 minutter som standard), ved den næste planlagte oprydning.</p>
+          </article>
+          <article class="card">
+            <h2>Eksterne tjenester</h2>
+            <p>Funktioner kan hente vejr og byforslag fra Open-Meteo, offentlige projektdata fra GitHub og musikdata fra Last.fm. Google Fonts leverer skrifttyper. Firebase bruges til login, indsendelser, vurderinger og live afstand. Opgavelistens synkronisering kan desuden bruge Microsoft Graph eller Google Tasks.</p>
+            <p>Når en funktion bruger en ekstern tjeneste, modtager tjenesten de tekniske oplysninger, som er nødvendige for forbindelsen, efter dens egne vilkår. Der er ikke koblet et statistik- eller annonceværktøj på hjemmesidens kode.</p>
+          </article>
+        </div>
+        <div class="contact privacy-contact">
+          <h2>Spørgsmål eller ønske om sletning?</h2>
+          <p>Skriv til mig, hvis du vil vide mere om en indsendelse eller ønsker hjælp til at få den fjernet.</p>
+          <a class="btn btn-primary" href="mailto:villadsclaes@gmail.com?subject=Privatliv%20p%C3%A5%20hjemmesiden">Skriv om privatliv</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© <span data-year>2026</span> Villads Claes</span>
+      <span><a href="./">Forside</a> · <a href="cv.html">CV</a> · <a href="privatliv.html" aria-current="page">Privatliv</a></span>
+    </div>
+  </footer>
+  <script src="js/main.js"></script>
+</body>
+</html>
