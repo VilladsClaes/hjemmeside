@@ -55,11 +55,11 @@
           <article class="card">
             <h2>Live afstand og placering</h2>
             <p>Kun hvis du trykker på knappen for live afstand og giver browseren tilladelse, sendes din aktuelle placering til en Firebase Cloud Function for at beregne afstanden. Hjemmesidens kode gemmer ikke din placering; funktionen sender kun afstanden og positionens alder tilbage.</p>
-            <p>Min enheds seneste position opbevares privat i Firebase og er ikke tilgængelig for besøgende. Den slettes automatisk, når den er over den konfigurerede aldersgrænse (30 minutter som standard), ved den næste planlagte oprydning.</p>
+            <p>Forsidens kort viser desuden min egen placering offentligt, afrundet til omkring 10 meter, også når placeringen er gammel. Webhotellet gemmer den seneste position separat fra Firebase. En eventuel Firebase-kopi er ikke tilgængelig direkte for besøgende.</p>
           </article>
           <article class="card">
             <h2>Eksterne tjenester</h2>
-            <p>Funktioner kan hente vejr og byforslag fra Open-Meteo, offentlige projektdata fra GitHub og musikdata fra Last.fm. Google Fonts leverer skrifttyper. Firebase bruges til login, indsendelser, vurderinger og live afstand. Opgavelistens synkronisering kan desuden bruge Microsoft Graph eller Google Tasks.</p>
+            <p>Funktioner kan hente vejr og byforslag fra Open-Meteo, offentlige projektdata fra GitHub og musikdata fra Last.fm og ListenBrainz. Google Fonts leverer skrifttyper, og kortet bruger Leaflet fra unpkg og kortfliser fra OpenStreetMap. Firebase bruges til login, indsendelser, vurderinger og live afstand. Opgavelistens synkronisering kan desuden bruge Microsoft Graph eller Google Tasks.</p>
             <p>Når en funktion bruger en ekstern tjeneste, modtager tjenesten de tekniske oplysninger, som er nødvendige for forbindelsen, efter dens egne vilkår. Der er ikke koblet et statistik- eller annonceværktøj på hjemmesidens kode.</p>
           </article>
         </div>

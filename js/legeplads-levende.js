@@ -1956,10 +1956,22 @@
         try { history.replaceState(null, "", valgt === "alle" ? location.pathname : "#vis-" + valgt); } catch (e) {}
       });
     });
-    var fraAdresse = /^#vis-(.+)$/.exec(location.hash);
-    if (fraAdresse) {
+    document.querySelectorAll("[data-start-kategori]").forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        var start = knapper.filter(function (k) { return k.dataset.kategoriValg === link.dataset.startKategori; })[0];
+        if (!start) return;
+        event.preventDefault();
+        start.click();
+        document.getElementById("eksperimenter").scrollIntoView();
+      });
+    });
+    function visFraAdresse() {
+      var fraAdresse = /^#vis-(.+)$/.exec(location.hash);
+      if (!fraAdresse) return;
       var start = knapper.filter(function (k) { return k.dataset.kategoriValg === fraAdresse[1]; })[0];
       if (start) start.click();
     }
+    window.addEventListener("hashchange", visFraAdresse);
+    visFraAdresse();
   }
 })();
