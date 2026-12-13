@@ -16,6 +16,41 @@
     });
   }
 
+  // Diasshow med billeder af mig i om-mig-sektionen: skifter selv, holder pause ved hover/fokus
+  var slideshow = document.querySelector(".portrait-slides");
+  if (slideshow) {
+    var slides = slideshow.querySelectorAll("img");
+    var dotsWrap = slideshow.querySelector(".slide-dots");
+    var current = 0, timer = null, paused = false;
+    var dots = Array.prototype.map.call(slides, function (img, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-label", "Vis billede " + (i + 1) + " af " + slides.length);
+      b.addEventListener("click", function () { show(i); restart(); });
+      dotsWrap.appendChild(b);
+      return b;
+    });
+    var show = function (i) {
+      slides[current].classList.remove("is-active");
+      dots[current].removeAttribute("aria-current");
+      current = (i + slides.length) % slides.length;
+      slides[current].loading = "eager";
+      slides[current].classList.add("is-active");
+      dots[current].setAttribute("aria-current", "true");
+    };
+    var restart = function () {
+      clearInterval(timer);
+      if (!reduceMotion && !paused) timer = setInterval(function () { show(current + 1); }, 5000);
+    };
+    var pause = function (p) { paused = p; restart(); };
+    slideshow.addEventListener("mouseenter", function () { pause(true); });
+    slideshow.addEventListener("mouseleave", function () { pause(false); });
+    slideshow.addEventListener("focusin", function () { pause(true); });
+    slideshow.addEventListener("focusout", function () { pause(false); });
+    dots[0].setAttribute("aria-current", "true");
+    restart();
+  }
+
   // Hilsen efter tidspunkt på dagen
   var greet = document.querySelector("[data-greeting]");
   if (greet) {
