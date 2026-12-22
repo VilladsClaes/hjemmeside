@@ -29,6 +29,7 @@ stavning.html   Stav et navn/ord med det danske stavealfabet og del et link — 
 avatar.html     Byg en lille avatar og hent den som et rigtigt PNG-billede (canvas → toBlob())
 citat.html      Skriv et citat, vælg et tema, og hent det som et delbart PNG-billede (canvas → toBlob())
 replik.html     Skriv en replik i en talebobbel, og del den med et rigtigt link — alt data ligger i selve linket
+familie.html    Familie-bogen: skriv minder, tanker og idéer om familien (gemmes kun lokalt i browseren)
 privatliv.html  Forklarer hvad hjemmesidens funktioner gemmer og sender til eksterne tjenester
 css/style.css   Al styling. Farverne ligger som variabler øverst i filen
 js/main.js      Hilsen, tema, menu, scroll-animation, interaktive værksteder og musik

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="da" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Familie-bogen · Villads Claes</title>
+  <meta name="description" content="Familie-bogen: skriv minder, tanker og idéer om familien ned. Det gemmes kun i din egen browser.">
+  <meta name="theme-color" content="#f6f4ef">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/familie.css">
+</head>
+<body class="familie-side">
+  <a class="skip" href="#indhold">Spring til indhold</a>
+
+  <header class="site-header">
+    <nav class="wrap nav" aria-label="Hovedmenu">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>Villads</a>
+      <ul class="nav-links" id="menu">
+        <li><a href="./#om-mig">Om mig</a></li>
+        <li><a href="./#projekter">Projekter</a></li>
+        <li><a href="./#droemme">Drømme</a></li>
+        <li><a href="./#personaer">Personaer</a></li>
+        <li><a href="familie.html" aria-current="page">Familie</a></li>
+        <li><a href="legeplads.html">Legeplads</a></li>
+        <li><a href="opgaveliste.html">Opgaveliste</a></li>
+        <li><a href="nedtaelling.html">Nedtælling</a></li>
+        <li><a href="invitation.html">Invitation</a></li>
+        <li><a href="stavning.html">Stavning</a></li>
+        <li><a href="avatar.html">Avatar</a></li>
+        <li><a href="citat.html">Citat</a></li>
+        <li><a href="replik.html">Replik</a></li>
+        <li><a href="./#kontakt">Kontakt</a></li>
+        <li><a class="nav-cta" href="cv.html">CV</a></li>
+      </ul>
+      <div class="nav-tools">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Skift mellem lyst og mørkt tema">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <button class="icon-btn menu-btn" type="button" data-menu aria-controls="menu" aria-expanded="false" aria-label="Åbn menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="indhold">
+    <section class="fam-hero">
+      <div class="wrap">
+        <span class="fam-eyebrow">Familie · Skanderborg</span>
+        <h1>Familie-bogen</h1>
+        <p>Et sted til minder fra hverdagen, tanker om livet med børn og idéer til ting, vi skal nå sammen. Små stykker af familien Claes, skrevet ned mens de er friske.</p>
+
+        <div class="fam-members">
+          <div class="fam-member">
+            <strong>Villads</strong>
+            <span class="fam-role">Far · lærer</span>
+            <p>Folkeskolelærer, mountainbiker og familiens hovedkok.</p>
+          </div>
+          <div class="fam-member">
+            <strong>Liann</strong>
+            <span class="fam-role">Mor · studerende</span>
+            <p>Skriver speciale og holder det hele sammen.</p>
+          </div>
+          <div class="fam-member">
+            <strong>Finn</strong>
+            <span class="fam-role">Storebror</span>
+            <p>Bygger huler og læser for sin lillebror.</p>
+          </div>
+          <div class="fam-member">
+            <strong>Eddie</strong>
+            <span class="fam-role">Mellembror</span>
+            <p>Vild med biler, DUPLO og pinde i skoven.</p>
+          </div>
+          <div class="fam-member">
+            <strong>Eskil</strong>
+            <span class="fam-role">Lillebror</span>
+            <p>Smiler til alle og er med på alle eventyr.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section fam-journal">
+      <div class="wrap fam-journal-grid">
+        <form class="card fam-form" data-fam-form novalidate>
+          <h3>Skriv i bogen</h3>
+          <p class="fam-hint">Vælg om det er et minde, en tanke eller en idé. Det gemmes kun i denne browser.</p>
+
+          <fieldset class="fam-type-options">
+            <legend>Type</legend>
+            <label><input type="radio" name="fam-type" value="minde" checked><span>Minde</span></label>
+            <label><input type="radio" name="fam-type" value="tanke"><span>Tanke</span></label>
+            <label><input type="radio" name="fam-type" value="ide"><span>Idé</span></label>
+          </fieldset>
+
+          <div class="fam-field">
+            <label for="fam-title">Overskrift (valgfrit)</label>
+            <input id="fam-title" type="text" maxlength="80" placeholder="Fx Ramsløg i skoven">
+          </div>
+
+          <div class="fam-field">
+            <label for="fam-text">Skriv her</label>
+            <textarea id="fam-text" maxlength="1200" required placeholder="Skriv et minde, en tanke eller en idé om familien …"></textarea>
+          </div>
+
+          <div class="fam-form-actions">
+            <button class="btn btn-primary" type="submit">Gem i bogen</button>
+            <span class="fam-status" data-fam-status aria-live="polite"></span>
+          </div>
+        </form>
+
+        <div>
+          <div class="fam-entries-head">
+            <div>
+              <h3>Bogens opslag</h3>
+              <span class="fam-date" data-fam-count aria-live="polite"></span>
+            </div>
+            <div class="fam-filters" role="group" aria-label="Filtrér opslag">
+              <button class="fam-filter" type="button" data-fam-filter="alle" aria-pressed="true">Alle</button>
+              <button class="fam-filter" type="button" data-fam-filter="minde" aria-pressed="false">Minder</button>
+              <button class="fam-filter" type="button" data-fam-filter="tanke" aria-pressed="false">Tanker</button>
+              <button class="fam-filter" type="button" data-fam-filter="ide" aria-pressed="false">Idéer</button>
+            </div>
+          </div>
+          <ul class="fam-list" data-fam-list></ul>
+          <p class="fam-note">Alt gemmes lokalt i din browser (localStorage). Intet sendes til en server, og det følger ikke med til en anden enhed.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© <span data-year>2026</span> Villads Claes</span>
+      <span>Lavet med kaffe og godt humør · <a href="cv.html">CV</a> · <a href="privatliv.html">Privatliv</a></span>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/familie.js"></script>
+</body>
+</html>
