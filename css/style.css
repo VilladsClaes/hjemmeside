@@ -909,13 +909,25 @@ section { scroll-margin-top: 80px; }
 .timeline ul { padding-left: 1.1em; }
 .timeline ul li { padding: 0; margin: 2px 0; }
 .timeline ul li::before { display: none; }
+.cv-download {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin-top: 10px; padding: 7px 14px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-alt); color: var(--fjord);
+  font-size: .88rem; font-weight: 600; line-height: 1; text-decoration: none;
+  transition: border-color .2s ease, background-color .2s ease, color .2s ease, transform .2s ease;
+}
+.cv-download:hover { border-color: var(--fjord); background: var(--fjord); color: #fff; transform: translateY(-1px); }
+:root[data-theme="dark"] .cv-download:hover { color: #12181d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cv-download:hover { color: #12181d; } }
+.cv-download svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Print: CV'et bliver til en ren A4-side */
 @media print {
   @page { size: A4; margin: 14mm; }
   :root { --bg: #fff; --bg-alt: #f4f2ee; --surface: #fff; --ink: #111; --muted: #444; --line: #ddd; }
   body { font-size: 10.5pt; line-height: 1.5; background: #fff; }
-  .site-header, .site-footer, .cv-actions, .skip { display: none !important; }
+  .site-header, .site-footer, .cv-actions, .skip, .cv-download { display: none !important; }
   .cv-page { padding: 0; }
   .cv-top { margin-bottom: 16px; }
   .cv { box-shadow: none; border: none; border-radius: 0; grid-template-columns: 220px 1fr; }
